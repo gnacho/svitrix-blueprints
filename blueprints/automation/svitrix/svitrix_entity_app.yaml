@@ -1,0 +1,305 @@
+blueprint:
+  name: Matrix Display - Entity App
+  description: >-
+    Show the state of any Home Assistant entity as a persistent custom app
+    on an AWTRIX 3 / Svitrix compatible matrix display.
+
+    Two working modes:
+
+    - Always visible: the app shows the entity state and updates on every
+      change (temperatures, power, battery percentage...).
+
+    - Conditional: the app only appears while the entity is in one of the
+      active states you define, and is removed afterwards (irrigation
+      running, heater on, person detected, vacuum cleaning...).
+
+    Optionally renders a progress bar for numeric states (e.g. battery %).
+
+    Written from scratch against the public AWTRIX 3 API documentation.
+  domain: automation
+  author: gnacho
+  source_url: https://github.com/gnacho/svitrix-blueprints
+  homeassistant:
+    min_version: 2025.2.0
+  input:
+    topic_prefix:
+      name: MQTT topic prefix
+      description: Base MQTT topic of the display, e.g. "svitrix_613070".
+      selector:
+        text:
+      default: ""
+    app_name:
+      name: App name
+      description: >-
+        Unique name of the custom app (used in the MQTT topic
+        /custom/<app_name>). Lowercase letters, numbers and underscores.
+      selector:
+        text:
+      default: "my_app"
+    entity:
+      name: Entity
+      description: Entity whose state will be shown (any domain).
+      selector:
+        entity:
+    text_prefix:
+      name: Text before the state
+      description: Optional fixed text prepended to the state, e.g. "Garden ".
+      selector:
+        text:
+      default: ""
+    text_suffix:
+      name: Text after the state
+      description: Optional fixed text appended to the state, e.g. "°C" or " W".
+      selector:
+        text:
+      default: ""
+    icon:
+      name: Icon
+      description: Icon name in the display /ICONS folder or LaMetric ID.
+      selector:
+        text:
+      default: ""
+    update_minutes:
+      name: Periodic refresh (minutes)
+      description: >-
+        Re-send the app value every N minutes (time_pattern syntax: "/5" =
+        every 5 min, "0" = once per hour). Useful for sensors that change
+        without state events. The app also updates instantly on every state
+        change.
+      selector:
+        text:
+      default: "/5"
+    visibility_section:
+      name: Visibility
+      icon: mdi:eye
+      collapsed: true
+      input:
+        only_when_active:
+          name: Only show while active
+          description: >-
+            If enabled, the app is created only while the entity state is in
+            the active states list, and deleted otherwise.
+          selector:
+            boolean:
+          default: false
+        active_states:
+          name: Active states
+          description: >-
+            Comma-separated list of states considered active, e.g. "on" or
+            "cleaning,returning". Only used with "Only show while active".
+          selector:
+            text:
+          default: "on"
+        hide_when_unavailable:
+          name: Hide when unavailable/unknown
+          selector:
+            boolean:
+          default: true
+    appearance_section:
+      name: Appearance
+      icon: mdi:palette
+      collapsed: true
+      input:
+        text_case:
+          name: Text case
+          selector:
+            select:
+              options:
+                - label: "Global setting"
+                  value: "0"
+                - label: "Force uppercase"
+                  value: "1"
+                - label: "As entered"
+                  value: "2"
+              mode: dropdown
+          default: "0"
+        no_scroll:
+          name: Disable scrolling
+          selector:
+            boolean:
+          default: true
+        center:
+          name: Center text (short text only)
+          selector:
+            boolean:
+          default: true
+        text_offset:
+          name: Text offset (pixels)
+          description: Shift text to the right before scrolling starts.
+          selector:
+            number:
+              min: -16
+              max: 32
+              mode: slider
+          default: 0
+        text_color:
+          name: Text color
+          selector:
+            color_rgb:
+          default: [255, 255, 255]
+        gradient_start:
+          name: Gradient start color
+          description: Used instead of text color if different from gradient end.
+          selector:
+            color_rgb:
+          default: [255, 255, 255]
+        gradient_end:
+          name: Gradient end color
+          selector:
+            color_rgb:
+          default: [255, 255, 255]
+        rainbow:
+          name: Rainbow text
+          selector:
+            boolean:
+          default: false
+        background_color:
+          name: Background color (black = off)
+          selector:
+            color_rgb:
+          default: [0, 0, 0]
+    progress_section:
+      name: Progress bar
+      icon: mdi:progress-clock
+      collapsed: true
+      input:
+        progress_enabled:
+          name: Show progress bar
+          description: Draw the numeric state as a progress bar (e.g. battery %).
+          selector:
+            boolean:
+          default: false
+        progress_max:
+          name: Maximum value
+          description: State value that fills the bar completely.
+          selector:
+            number:
+              min: 1
+              max: 100000
+              mode: box
+          default: 100
+        progress_color:
+          name: Bar color
+          selector:
+            color_rgb:
+          default: [0, 200, 0]
+        progress_background:
+          name: Bar background color
+          selector:
+            color_rgb:
+          default: [60, 60, 60]
+    persistence_section:
+      name: Persistence
+      icon: mdi:content-save
+      collapsed: true
+      input:
+        save_to_flash:
+          name: Save app in flash
+          description: >-
+            Persist the app across display reboots. WARNING: every update
+            writes to flash; enable only for apps that change rarely.
+          selector:
+            boolean:
+          default: false
+        lifetime:
+          name: Lifetime (seconds)
+          description: >-
+            Remove the app if it is not updated within this time. 0 = never
+            expires. Protects against stale apps if Home Assistant stops
+            updating them.
+          selector:
+            number:
+              min: 0
+              max: 86400
+              mode: box
+          default: 0
+
+mode: restart
+
+triggers:
+  - trigger: state
+    entity_id: !input entity
+  - trigger: time_pattern
+    minutes: !input update_minutes
+    id: "periodic"
+  - trigger: homeassistant
+    event: start
+    id: "start"
+
+variables:
+  topic: !input topic_prefix
+  app_name: !input app_name
+  entity: !input entity
+  text_prefix: !input text_prefix
+  text_suffix: !input text_suffix
+  icon: !input icon
+  only_when_active: !input only_when_active
+  active_states: !input active_states
+  hide_when_unavailable: !input hide_when_unavailable
+  text_case: !input text_case
+  no_scroll: !input no_scroll
+  center: !input center
+  text_offset: !input text_offset
+  text_color: !input text_color
+  gradient_start: !input gradient_start
+  gradient_end: !input gradient_end
+  rainbow: !input rainbow
+  background_color: !input background_color
+  progress_enabled: !input progress_enabled
+  progress_max: !input progress_max
+  progress_color: !input progress_color
+  progress_background: !input progress_background
+  save_to_flash: !input save_to_flash
+  lifetime: !input lifetime
+  current_state: "{{ states(entity) }}"
+  is_active: >-
+    {{ current_state | trim in (active_states.split(',') | map('trim') | list) }}
+  is_broken: "{{ current_state in ['unavailable', 'unknown', 'none'] }}"
+  visible: >-
+    {{ not (is_broken | bool and hide_when_unavailable | bool)
+       and (not only_when_active | bool or is_active | bool) }}
+  payload: >-
+    {% set p = {
+      "text": text_prefix ~ current_state ~ text_suffix,
+      "textCase": text_case | int,
+      "noScroll": no_scroll | bool,
+      "center": center | bool,
+      "textOffset": text_offset | int,
+      "rainbow": rainbow | bool,
+      "save": save_to_flash | bool,
+      "lifetime": lifetime | int
+    } %}
+    {% if icon != "" %}
+      {% set p = dict(p, icon=icon) %}
+    {% endif %}
+    {% if not rainbow | bool %}
+      {% if gradient_start != gradient_end %}
+        {% set p = dict(p, gradient=[gradient_start | map('int') | list, gradient_end | map('int') | list]) %}
+      {% else %}
+        {% set p = dict(p, color=text_color | map('int') | list) %}
+      {% endif %}
+    {% endif %}
+    {% if background_color | map('int') | list != [0, 0, 0] %}
+      {% set p = dict(p, background=background_color | map('int') | list) %}
+    {% endif %}
+    {% if progress_enabled | bool and current_state | float(-1) != -1 %}
+      {% set val = [0, [current_state | float(0), progress_max | int] | min] | max %}
+      {% set p = dict(p, progress=(val / progress_max | int * 100) | round(0) | int,
+                          progressC=progress_color | map('int') | list,
+                          progressBC=progress_background | map('int') | list) %}
+    {% endif %}
+    {{ p | tojson }}
+
+actions:
+  - choose:
+      - conditions: "{{ visible | bool }}"
+        sequence:
+          - action: mqtt.publish
+            data:
+              topic: "{{ topic }}/custom/{{ app_name | slugify }}"
+              payload: "{{ payload }}"
+    default:
+      - action: mqtt.publish
+        data:
+          topic: "{{ topic }}/custom/{{ app_name | slugify }}"
+          payload: ""

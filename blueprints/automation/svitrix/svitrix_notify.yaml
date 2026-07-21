@@ -1,0 +1,331 @@
+blueprint:
+  name: Matrix Display - Notification
+  description: >-
+    Show a notification on any AWTRIX 3 / Svitrix compatible matrix display
+    (e.g. Ulanzi TC001) via MQTT.
+
+    Unlike other notification blueprints, this one does not force you to
+    create a toggle helper: you can trigger the notification from any entity,
+    event, time pattern or webhook, and optionally gate it with conditions.
+
+    Written from scratch against the public AWTRIX 3 API documentation.
+  domain: automation
+  author: gnacho
+  source_url: https://github.com/gnacho/svitrix-blueprints
+  homeassistant:
+    min_version: 2025.2.0
+  input:
+    topic_prefix:
+      name: MQTT topic prefix
+      description: >-
+        Base MQTT topic of the display, e.g. "svitrix_613070" or
+        "awtrix_a1b2c3". It is shown in the display web UI and in the
+        "device topic" sensor of the MQTT device.
+      selector:
+        text:
+      default: ""
+    custom_triggers:
+      name: Triggers
+      description: When should the notification fire? (state, event, time, webhook...)
+      selector:
+        trigger:
+    custom_conditions:
+      name: Conditions (optional)
+      description: Only show the notification if these conditions pass.
+      selector:
+        condition:
+      default: []
+    notification_text:
+      name: Notification text
+      description: Static text to display.
+      selector:
+        text:
+      default: ""
+    append_trigger_state:
+      name: Append trigger state
+      description: >-
+        Append the state of the entity that triggered the notification to
+        the text (e.g. "Window" + "open").
+      selector:
+        boolean:
+      default: false
+    icon:
+      name: Icon
+      description: >-
+        Icon name or LaMetric ID. Leave empty for no icon. The icon must
+        exist in the display /ICONS folder or be a valid LaMetric gallery ID.
+      selector:
+        text:
+      default: ""
+    text_section:
+      name: Text appearance
+      icon: mdi:format-color-text
+      collapsed: true
+      input:
+        text_case:
+          name: Text case
+          selector:
+            select:
+              options:
+                - label: "Global setting"
+                  value: "0"
+                - label: "Force uppercase"
+                  value: "1"
+                - label: "As entered"
+                  value: "2"
+              mode: dropdown
+          default: "0"
+        text_color:
+          name: Text color
+          selector:
+            color_rgb:
+          default: [255, 255, 255]
+        background_color:
+          name: Background color (black = off)
+          selector:
+            color_rgb:
+          default: [0, 0, 0]
+        gradient_start:
+          name: Gradient start color
+          description: Used instead of text color if different from gradient end.
+          selector:
+            color_rgb:
+          default: [255, 255, 255]
+        gradient_end:
+          name: Gradient end color
+          selector:
+            color_rgb:
+          default: [255, 255, 255]
+        rainbow:
+          name: Rainbow text (overrides colors)
+          selector:
+            boolean:
+          default: false
+        push_icon:
+          name: Icon behavior
+          selector:
+            select:
+              options:
+                - label: "Icon stays fixed"
+                  value: "0"
+                - label: "Icon scrolls away with text"
+                  value: "1"
+                - label: "Icon scrolls away and returns"
+                  value: "2"
+              mode: dropdown
+          default: "2"
+    behavior_section:
+      name: Behavior
+      icon: mdi:motion-play
+      collapsed: true
+      input:
+        hold:
+          name: Hold until dismissed
+          description: Notification stays until manually dismissed (overrides repeat/duration).
+          selector:
+            boolean:
+          default: false
+        repeat:
+          name: Repeat count
+          description: How many times the text scrolls before ending. -1 = use duration instead.
+          selector:
+            number:
+              min: -1
+              max: 100
+              mode: slider
+          default: -1
+        duration:
+          name: Duration (seconds)
+          description: How long the notification is shown. 0 = global app time. Only used when repeat is -1.
+          selector:
+            number:
+              min: 0
+              max: 120
+              mode: slider
+          default: 10
+        stack:
+          name: Stack
+          description: Queue behind the current notification instead of replacing it.
+          selector:
+            boolean:
+          default: true
+        dismiss_previous:
+          name: Dismiss previous notifications first
+          description: Clear any notification currently on screen before showing this one.
+          selector:
+            boolean:
+          default: false
+        scroll:
+          name: Scroll text
+          selector:
+            boolean:
+          default: true
+        scroll_speed:
+          name: Scroll speed (%)
+          selector:
+            number:
+              min: 0
+              max: 100
+              mode: slider
+          default: 100
+        wakeup:
+          name: Wake up the display
+          description: Turn the matrix on to show this notification (does not change the power state).
+          selector:
+            boolean:
+          default: false
+    sound_section:
+      name: Sound
+      icon: mdi:volume-high
+      collapsed: true
+      input:
+        rtttl:
+          name: RTTTL melody
+          description: >-
+            Raw RTTTL string to play on the buzzer, e.g.
+            "alert:d=8,o=5,b=800:c". Leave empty for silence.
+          selector:
+            text:
+          default: ""
+        sound_file:
+          name: Sound file
+          description: Name of an RTTTL file stored in the display /MELODIES folder (no extension).
+          selector:
+            text:
+          default: ""
+    effect_section:
+      name: Background effect
+      icon: mdi:sparkles
+      collapsed: true
+      input:
+        effect:
+          name: Effect
+          selector:
+            select:
+              options:
+                - label: "None"
+                  value: ""
+                - label: "BrickBreaker"
+                  value: "BrickBreaker"
+                - label: "Checkerboard"
+                  value: "Checkerboard"
+                - label: "ColorWaves"
+                  value: "ColorWaves"
+                - label: "Fireworks"
+                  value: "Fireworks"
+                - label: "LookingEyes"
+                  value: "LookingEyes"
+                - label: "Matrix"
+                  value: "Matrix"
+                - label: "MovingLine"
+                  value: "MovingLine"
+                - label: "Pacifica"
+                  value: "Pacifica"
+                - label: "PingPong"
+                  value: "PingPong"
+                - label: "Plasma"
+                  value: "Plasma"
+                - label: "PlasmaCloud"
+                  value: "PlasmaCloud"
+                - label: "Radar"
+                  value: "Radar"
+                - label: "Ripple"
+                  value: "Ripple"
+                - label: "Snake"
+                  value: "Snake"
+                - label: "SwirlIn"
+                  value: "SwirlIn"
+                - label: "SwirlOut"
+                  value: "SwirlOut"
+                - label: "TheaterChase"
+                  value: "TheaterChase"
+                - label: "TwinklingStars"
+                  value: "TwinklingStars"
+              mode: dropdown
+          default: ""
+
+mode: restart
+
+triggers: !input custom_triggers
+conditions: !input custom_conditions
+
+variables:
+  topic: !input topic_prefix
+  base_text: !input notification_text
+  append_state: !input append_trigger_state
+  icon: !input icon
+  text_case: !input text_case
+  push_icon: !input push_icon
+  text_color: !input text_color
+  background_color: !input background_color
+  gradient_start: !input gradient_start
+  gradient_end: !input gradient_end
+  rainbow: !input rainbow
+  hold: !input hold
+  repeat: !input repeat
+  duration: !input duration
+  stack: !input stack
+  scroll: !input scroll
+  scroll_speed: !input scroll_speed
+  wakeup: !input wakeup
+  rtttl: !input rtttl
+  sound_file: !input sound_file
+  effect: !input effect
+  dismiss_previous: !input dismiss_previous
+  text: >-
+    {%- if append_state and trigger is defined and trigger.to_state is defined -%}
+      {{ base_text }} {{ trigger.to_state.state }}
+    {%- else -%}
+      {{ base_text }}
+    {%- endif %}
+  payload: >-
+    {% set p = {
+      "text": text,
+      "textCase": text_case | int,
+      "pushIcon": push_icon | int,
+      "repeat": repeat | int,
+      "duration": duration | int,
+      "hold": hold | bool,
+      "stack": stack | bool,
+      "rainbow": rainbow | bool,
+      "noScroll": not scroll | bool,
+      "scrollSpeed": scroll_speed | int,
+      "wakeup": wakeup | bool
+    } %}
+    {% if icon != "" %}
+      {% set p = dict(p, icon=icon) %}
+    {% endif %}
+    {% if not rainbow | bool %}
+      {% if gradient_start != gradient_end %}
+        {% set p = dict(p, gradient=[gradient_start | map('int') | list, gradient_end | map('int') | list]) %}
+      {% else %}
+        {% set p = dict(p, color=text_color | map('int') | list) %}
+      {% endif %}
+    {% endif %}
+    {% if background_color | map('int') | list != [0, 0, 0] %}
+      {% set p = dict(p, background=background_color | map('int') | list) %}
+    {% endif %}
+    {% if rtttl != "" %}
+      {% set p = dict(p, rtttl=rtttl) %}
+    {% endif %}
+    {% if sound_file != "" %}
+      {% set p = dict(p, sound=sound_file) %}
+    {% endif %}
+    {% if effect != "" %}
+      {% set p = dict(p, effect=effect) %}
+    {% endif %}
+    {{ p | tojson }}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ dismiss_previous | bool }}"
+    then:
+      - action: mqtt.publish
+        data:
+          topic: "{{ topic }}/notify"
+          payload: ""
+  - action: mqtt.publish
+    data:
+      topic: "{{ topic }}/notify"
+      payload: "{{ payload }}"

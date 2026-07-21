@@ -1,0 +1,302 @@
+blueprint:
+  name: Matrix Display - Weather App
+  description: >-
+    Show current weather as a custom app on an AWTRIX 3 / Svitrix
+    compatible matrix display: an animated icon matching the condition plus
+    the temperature (and optionally a short condition label).
+
+    The icon for each condition is fully configurable. You can either use
+    LaMetric gallery IDs or upload your own GIFs to the display /ICONS
+    folder and reference them by file name (no extension).
+
+    Written from scratch against the public AWTRIX 3 API documentation.
+  domain: automation
+  author: gnacho
+  source_url: https://github.com/gnacho/svitrix-blueprints
+  homeassistant:
+    min_version: 2025.2.0
+  input:
+    topic_prefix:
+      name: MQTT topic prefix
+      description: Base MQTT topic of the display, e.g. "svitrix_613070".
+      selector:
+        text:
+      default: ""
+    app_name:
+      name: App name
+      selector:
+        text:
+      default: "weather"
+    weather_entity:
+      name: Weather entity
+      selector:
+        entity:
+          filter:
+            - domain: weather
+    temperature_sensor:
+      name: Temperature sensor (optional)
+      description: >-
+        Use this sensor for the temperature instead of the temperature
+        attribute of the weather entity (e.g. your own outdoor sensor).
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+      default: ""
+    temperature_decimals:
+      name: Temperature decimals
+      selector:
+        number:
+          min: 0
+          max: 2
+          mode: slider
+      default: 1
+    show_condition_label:
+      name: Show condition text
+      description: Append a short label with the condition (e.g. "23.4° Clear").
+      selector:
+        boolean:
+      default: false
+    update_minutes:
+      name: Refresh interval (minutes)
+      description: time_pattern syntax, e.g. "/15" = every 15 minutes.
+      selector:
+        text:
+      default: "/15"
+    appearance_section:
+      name: Appearance
+      icon: mdi:palette
+      collapsed: true
+      input:
+        text_case:
+          name: Text case
+          selector:
+            select:
+              options:
+                - label: "Global setting"
+                  value: "0"
+                - label: "Force uppercase"
+                  value: "1"
+                - label: "As entered"
+                  value: "2"
+              mode: dropdown
+          default: "0"
+        no_scroll:
+          name: Disable scrolling
+          selector:
+            boolean:
+          default: true
+        center:
+          name: Center text
+          selector:
+            boolean:
+          default: true
+        text_color:
+          name: Text color
+          selector:
+            color_rgb:
+          default: [255, 255, 255]
+        save_to_flash:
+          name: Save app in flash (flash wear on every update!)
+          selector:
+            boolean:
+          default: false
+        lifetime:
+          name: Lifetime (seconds, 0 = never expires)
+          selector:
+            number:
+              min: 0
+              max: 86400
+              mode: box
+          default: 0
+    icons_section:
+      name: Condition icons
+      description: Icon (LaMetric ID or /ICONS file name) for each weather condition.
+      icon: mdi:weather-partly-cloudy
+      collapsed: true
+      input:
+        icon_sunny:
+          name: sunny
+          selector:
+            text:
+          default: "sunny"
+        icon_clear_night:
+          name: clear-night
+          selector:
+            text:
+          default: "clear-night"
+        icon_partlycloudy:
+          name: partlycloudy
+          selector:
+            text:
+          default: "partlycloudy"
+        icon_cloudy:
+          name: cloudy
+          selector:
+            text:
+          default: "cloudy"
+        icon_rainy:
+          name: rainy
+          selector:
+            text:
+          default: "rainy"
+        icon_pouring:
+          name: pouring
+          selector:
+            text:
+          default: "pouring"
+        icon_lightning:
+          name: lightning
+          selector:
+            text:
+          default: "lightning"
+        icon_lightning_rainy:
+          name: lightning-rainy
+          selector:
+            text:
+          default: "lightning-rainy"
+        icon_snowy:
+          name: snowy
+          selector:
+            text:
+          default: "snowy"
+        icon_snowy_rainy:
+          name: snowy-rainy
+          selector:
+            text:
+          default: "snowy-rainy"
+        icon_fog:
+          name: fog
+          selector:
+            text:
+          default: "fog"
+        icon_hail:
+          name: hail
+          selector:
+            text:
+          default: "hail"
+        icon_windy:
+          name: windy
+          selector:
+            text:
+          default: "windy"
+        icon_windy_variant:
+          name: windy-variant
+          selector:
+            text:
+          default: "windy"
+        icon_exceptional:
+          name: exceptional / fallback
+          selector:
+            text:
+          default: "cloudy"
+
+mode: restart
+
+triggers:
+  - trigger: state
+    entity_id: !input weather_entity
+  - trigger: time_pattern
+    minutes: !input update_minutes
+  - trigger: homeassistant
+    event: start
+
+variables:
+  topic: !input topic_prefix
+  app_name: !input app_name
+  weather_entity: !input weather_entity
+  temperature_sensor: !input temperature_sensor
+  temperature_decimals: !input temperature_decimals
+  show_condition_label: !input show_condition_label
+  text_case: !input text_case
+  no_scroll: !input no_scroll
+  center: !input center
+  text_color: !input text_color
+  save_to_flash: !input save_to_flash
+  lifetime: !input lifetime
+  i_sunny: !input icon_sunny
+  i_clear_night: !input icon_clear_night
+  i_partlycloudy: !input icon_partlycloudy
+  i_cloudy: !input icon_cloudy
+  i_rainy: !input icon_rainy
+  i_pouring: !input icon_pouring
+  i_lightning: !input icon_lightning
+  i_lightning_rainy: !input icon_lightning_rainy
+  i_snowy: !input icon_snowy
+  i_snowy_rainy: !input icon_snowy_rainy
+  i_fog: !input icon_fog
+  i_hail: !input icon_hail
+  i_windy: !input icon_windy
+  i_windy_variant: !input icon_windy_variant
+  i_exceptional: !input icon_exceptional
+  icon_map:
+    sunny: "{{ i_sunny }}"
+    clear-night: "{{ i_clear_night }}"
+    partlycloudy: "{{ i_partlycloudy }}"
+    cloudy: "{{ i_cloudy }}"
+    rainy: "{{ i_rainy }}"
+    pouring: "{{ i_pouring }}"
+    lightning: "{{ i_lightning }}"
+    lightning-rainy: "{{ i_lightning_rainy }}"
+    snowy: "{{ i_snowy }}"
+    snowy-rainy: "{{ i_snowy_rainy }}"
+    fog: "{{ i_fog }}"
+    hail: "{{ i_hail }}"
+    windy: "{{ i_windy }}"
+    windy-variant: "{{ i_windy_variant }}"
+    exceptional: "{{ i_exceptional }}"
+  condition: "{{ states(weather_entity) }}"
+  temperature: >-
+    {% if temperature_sensor not in ['', 'none'] and states(temperature_sensor) not in ['unknown', 'unavailable'] %}
+      {{ states(temperature_sensor) | float(0) | round(temperature_decimals | int) }}
+    {% else %}
+      {{ state_attr(weather_entity, 'temperature') | float(0) | round(temperature_decimals | int) }}
+    {% endif %}
+  labels:
+    sunny: "Sunny"
+    clear-night: "Clear"
+    partlycloudy: "Partly cloudy"
+    cloudy: "Cloudy"
+    rainy: "Rain"
+    pouring: "Heavy rain"
+    lightning: "Storm"
+    lightning-rainy: "Storm"
+    snowy: "Snow"
+    snowy-rainy: "Sleet"
+    fog: "Fog"
+    hail: "Hail"
+    windy: "Windy"
+    windy-variant: "Windy"
+    exceptional: "N/A"
+  icon: "{{ icon_map.get(condition, i_exceptional) }}"
+  text: >-
+    {% if show_condition_label | bool %}
+      {{ temperature }}° {{ labels.get(condition, condition) }}
+    {% else %}
+      {{ temperature }}°
+    {% endif %}
+
+actions:
+  - choose:
+      - conditions: "{{ condition not in ['unknown', 'unavailable'] }}"
+        sequence:
+          - action: mqtt.publish
+            data:
+              topic: "{{ topic }}/custom/{{ app_name | slugify }}"
+              payload: >-
+                {% set p = {
+                  "text": text,
+                  "icon": icon,
+                  "textCase": text_case | int,
+                  "noScroll": no_scroll | bool,
+                  "center": center | bool,
+                  "color": text_color | map('int') | list,
+                  "save": save_to_flash | bool,
+                  "lifetime": lifetime | int
+                } %}
+                {{ p | tojson }}
+    default:
+      - action: mqtt.publish
+        data:
+          topic: "{{ topic }}/custom/{{ app_name | slugify }}"
+          payload: ""

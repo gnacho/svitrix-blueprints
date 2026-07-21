@@ -1,0 +1,164 @@
+blueprint:
+  name: Matrix Display - Rain Forecast Graph
+  description: >-
+    Draw the hourly rain forecast as a bar or line chart on an AWTRIX 3 /
+    Svitrix compatible matrix display. One pixel column per hour, up to 32
+    hours.
+
+    Uses the weather.get_forecasts action (hourly forecast) and the
+    barChart / lineChart feature of the display API. Optionally hides the
+    app completely when no rain is expected, which keeps the display clean
+    on dry weeks.
+
+    Written from scratch against the public AWTRIX 3 API documentation.
+  domain: automation
+  author: gnacho
+  source_url: https://github.com/gnacho/svitrix-blueprints
+  homeassistant:
+    min_version: 2025.2.0
+  input:
+    topic_prefix:
+      name: MQTT topic prefix
+      description: Base MQTT topic of the display, e.g. "svitrix_613070".
+      selector:
+        text:
+      default: ""
+    app_name:
+      name: App name
+      selector:
+        text:
+      default: "rain"
+    weather_entity:
+      name: Weather entity
+      description: Must provide an hourly forecast with precipitation.
+      selector:
+        entity:
+          filter:
+            - domain: weather
+    hours_ahead:
+      name: Hours ahead
+      description: Forecast hours to draw (one pixel column per hour, max 32).
+      selector:
+        number:
+          min: 4
+          max: 32
+          mode: slider
+      default: 12
+    graph_type:
+      name: Graph type
+      selector:
+        select:
+          options:
+            - label: "Bar chart"
+              value: "bar"
+            - label: "Line chart"
+              value: "line"
+          mode: dropdown
+      default: "bar"
+    update_minutes:
+      name: Refresh interval (minutes)
+      description: time_pattern syntax, e.g. "/30" = every 30 minutes.
+      selector:
+        text:
+      default: "/30"
+    appearance_section:
+      name: Appearance
+      icon: mdi:palette
+      collapsed: true
+      input:
+        chart_color:
+          name: Chart color
+          selector:
+            color_rgb:
+          default: [0, 120, 255]
+        autoscale:
+          name: Autoscale
+          description: >-
+            Scale the chart so the highest expected value fills the matrix.
+          selector:
+            boolean:
+          default: true
+    visibility_section:
+      name: Visibility
+      icon: mdi:eye
+      collapsed: true
+      input:
+        hide_when_dry:
+          name: Hide app when no rain is expected
+          selector:
+            boolean:
+          default: false
+        save_to_flash:
+          name: Save app in flash (flash wear on every update!)
+          selector:
+            boolean:
+          default: false
+        lifetime:
+          name: Lifetime (seconds, 0 = never expires)
+          selector:
+            number:
+              min: 0
+              max: 86400
+              mode: box
+          default: 0
+
+mode: restart
+
+triggers:
+  - trigger: time_pattern
+    minutes: !input update_minutes
+  - trigger: homeassistant
+    event: start
+
+variables:
+  topic: !input topic_prefix
+  app_name: !input app_name
+  weather_entity: !input weather_entity
+  hours_ahead: !input hours_ahead
+  graph_type: !input graph_type
+  chart_color: !input chart_color
+  autoscale: !input autoscale
+  hide_when_dry: !input hide_when_dry
+  save_to_flash: !input save_to_flash
+  lifetime: !input lifetime
+
+actions:
+  - action: weather.get_forecasts
+    target:
+      entity_id: !input weather_entity
+    data:
+      type: hourly
+    response_variable: forecast_response
+  - variables:
+      hours: "{{ hours_ahead | int }}"
+      values: >-
+        {{ forecast_response[weather_entity].forecast[:hours | int]
+           | map(attribute='precipitation', default=0)
+           | map('float', 0)
+           | map('round', 1)
+           | list }}
+      total_rain: "{{ values | sum | round(1) }}"
+  - choose:
+      - conditions: "{{ hide_when_dry | bool and total_rain | float(0) == 0 }}"
+        sequence:
+          - action: mqtt.publish
+            data:
+              topic: "{{ topic }}/custom/{{ app_name | slugify }}"
+              payload: ""
+    default:
+      - action: mqtt.publish
+        data:
+          topic: "{{ topic }}/custom/{{ app_name | slugify }}"
+          payload: >-
+            {% set p = {
+              "autoscale": autoscale | bool,
+              "color": chart_color | map('int') | list,
+              "save": save_to_flash | bool,
+              "lifetime": lifetime | int
+            } %}
+            {% if graph_type == "line" %}
+              {% set p = dict(p, lineChart=values) %}
+            {% else %}
+              {% set p = dict(p, barChart=values) %}
+            {% endif %}
+            {{ p | tojson }}
