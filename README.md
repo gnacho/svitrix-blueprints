@@ -13,13 +13,44 @@ display (e.g. `svitrix_613070`).
 
 ## Blueprints
 
-| Blueprint | What it does | Quick import |
-|---|---|---|
-| `svitrix_notify.yaml` | **Notification**: show a notification triggered by *anything* (state, event, time, webhook...), with optional conditions. Icon, colors, gradient, rainbow, RTTTL sound, background effects, hold/stack/dismiss, wake-up. No forced toggle helpers. | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_notify.yaml) |
-| `svitrix_entity_app.yaml` | **Entity app**: persistent custom app showing any entity's state. Always-on mode (temperatures, power...) or conditional mode (app appears only while the entity is active: irrigation on, heater on, person detected...). Optional progress bar for numeric states (battery %). | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_entity_app.yaml) |
-| `svitrix_weather_app.yaml` | **Weather app**: animated icon per weather condition plus temperature (from the weather entity or your own outdoor sensor). Every condition icon is configurable (LaMetric ID or local `/ICONS` file). | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_weather_app.yaml) |
-| `svitrix_rain_graph.yaml` | **Rain forecast graph**: hourly precipitation drawn as a bar or line chart (one pixel column per hour, up to 32). Can auto-hide when no rain is expected. | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_rain_graph.yaml) |
-| `svitrix_indicator.yaml` | **Corner indicator**: use one of the three corner indicators as a status light driven by any entity (solid, blink or fade). Create one automation per indicator. | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_indicator.yaml) |
+### Notification — `svitrix_notify.yaml`
+
+[![Import this blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_notify.yaml)
+
+Show a notification triggered by *anything* (state, event, time, webhook...),
+with optional conditions. Icon, colors, gradient, rainbow, RTTTL sound,
+background effects, hold/stack/dismiss, wake-up. No forced toggle helpers.
+
+### Entity App — `svitrix_entity_app.yaml`
+
+[![Import this blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_entity_app.yaml)
+
+Persistent custom app showing any entity's state. Always-on mode
+(temperatures, power...) or conditional mode (the app appears only while the
+entity is active: irrigation on, heater on, person detected...). Optional
+progress bar for numeric states (battery %).
+
+### Weather App — `svitrix_weather_app.yaml`
+
+[![Import this blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_weather_app.yaml)
+
+Animated icon per weather condition plus temperature (from the weather entity
+or your own outdoor sensor). Every condition icon is configurable (LaMetric ID
+or local `/ICONS` file).
+
+### Rain Forecast Graph — `svitrix_rain_graph.yaml`
+
+[![Import this blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_rain_graph.yaml)
+
+Hourly precipitation drawn as a bar or line chart (one pixel column per hour,
+up to 32). Can auto-hide when no rain is expected.
+
+### Corner Indicator — `svitrix_indicator.yaml`
+
+[![Import this blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fgnacho%2Fsvitrix-blueprints%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsvitrix%2Fsvitrix_indicator.yaml)
+
+Use one of the three corner indicators as a status light driven by any entity
+(solid, blink or fade). Create one automation per indicator.
 
 ## Requirements
 
