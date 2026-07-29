@@ -10,21 +10,30 @@ blueprint:
     app completely when no rain is expected, which keeps the display clean
     on dry weeks.
 
-    Written from scratch against the public AWTRIX 3 API documentation.
+    Setup is one click: pick your display from the dropdown and the MQTT
+    topic is detected automatically. Written from scratch against the
+    public AWTRIX 3 API documentation.
   domain: automation
   author: gnacho
   source_url: https://github.com/gnacho/svitrix-blueprints
   homeassistant:
     min_version: 2025.2.0
   input:
-    topic_prefix:
-      name: MQTT topic prefix
-      description: Base MQTT topic of the display, e.g. "svitrix_613070".
+    display_devices:
+      name: Display(s)
+      description: >-
+        Pick your AWTRIX / Svitrix display from the dropdown. You can select
+        several displays and the app will be sent to all of them.
       selector:
-        text:
-      default: ""
+        device:
+          filter:
+            - integration: mqtt
+              manufacturer: Blueforcer
+          multiple: true
+      default: []
     app_name:
       name: App name
+      description: Internal name of the app on the display (lowercase, no spaces).
       selector:
         text:
       default: "rain"
@@ -101,6 +110,20 @@ blueprint:
               max: 86400
               mode: box
           default: 0
+    advanced_section:
+      name: Advanced
+      icon: mdi:cog
+      collapsed: true
+      input:
+        topic_prefix:
+          name: Manual MQTT topic prefix
+          description: >-
+            Only fill this in if your display does not appear in the
+            selector above (it is not auto-discovered by Home Assistant).
+            You can find it in the display web UI, e.g. "svitrix_613070".
+          selector:
+            text:
+          default: ""
 
 mode: restart
 
@@ -111,7 +134,20 @@ triggers:
     event: start
 
 variables:
-  topic: !input topic_prefix
+  display_devices: !input display_devices
+  topic_prefix: !input topic_prefix
+  topics: >-
+    {% set ns = namespace(list=[]) %}
+    {% for d in display_devices %}
+      {% set ent = device_entities(d) | select('search', 'device_topic') | list %}
+      {% if ent | count > 0 and states(ent[0]) not in ['unknown', 'unavailable', ''] %}
+        {% set ns.list = ns.list + [states(ent[0])] %}
+      {% endif %}
+    {% endfor %}
+    {% if topic_prefix | trim != '' %}
+      {% set ns.list = ns.list + [topic_prefix | trim] %}
+    {% endif %}
+    {{ ns.list | unique | list }}
   app_name: !input app_name
   weather_entity: !input weather_entity
   hours_ahead: !input hours_ahead
@@ -138,27 +174,30 @@ actions:
            | map('round', 1)
            | list }}
       total_rain: "{{ values | sum | round(1) }}"
-  - choose:
-      - conditions: "{{ hide_when_dry | bool and total_rain | float(0) == 0 }}"
-        sequence:
-          - action: mqtt.publish
-            data:
-              topic: "{{ topic }}/custom/{{ app_name | slugify }}"
-              payload: ""
-    default:
-      - action: mqtt.publish
-        data:
-          topic: "{{ topic }}/custom/{{ app_name | slugify }}"
-          payload: >-
-            {% set p = {
-              "autoscale": autoscale | bool,
-              "color": chart_color | map('int') | list,
-              "save": save_to_flash | bool,
-              "lifetime": lifetime | int
-            } %}
-            {% if graph_type == "line" %}
-              {% set p = dict(p, lineChart=values) %}
-            {% else %}
-              {% set p = dict(p, barChart=values) %}
-            {% endif %}
-            {{ p | tojson }}
+  - repeat:
+      for_each: "{{ topics }}"
+      sequence:
+        - choose:
+            - conditions: "{{ hide_when_dry | bool and total_rain | float(0) == 0 }}"
+              sequence:
+                - action: mqtt.publish
+                  data:
+                    topic: "{{ repeat.item }}/custom/{{ app_name | slugify }}"
+                    payload: ""
+          default:
+            - action: mqtt.publish
+              data:
+                topic: "{{ repeat.item }}/custom/{{ app_name | slugify }}"
+                payload: >-
+                  {% set p = {
+                    "autoscale": autoscale | bool,
+                    "color": chart_color | map('int') | list,
+                    "save": save_to_flash | bool,
+                    "lifetime": lifetime | int
+                  } %}
+                  {% if graph_type == "line" %}
+                    {% set p = dict(p, lineChart=values) %}
+                  {% else %}
+                    {% set p = dict(p, barChart=values) %}
+                  {% endif %}
+                  {{ p | tojson }}

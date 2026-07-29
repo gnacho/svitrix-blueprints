@@ -9,21 +9,30 @@ blueprint:
     LaMetric gallery IDs or upload your own GIFs to the display /ICONS
     folder and reference them by file name (no extension).
 
-    Written from scratch against the public AWTRIX 3 API documentation.
+    Setup is one click: pick your display from the dropdown and the MQTT
+    topic is detected automatically. Written from scratch against the
+    public AWTRIX 3 API documentation.
   domain: automation
   author: gnacho
   source_url: https://github.com/gnacho/svitrix-blueprints
   homeassistant:
     min_version: 2025.2.0
   input:
-    topic_prefix:
-      name: MQTT topic prefix
-      description: Base MQTT topic of the display, e.g. "svitrix_613070".
+    display_devices:
+      name: Display(s)
+      description: >-
+        Pick your AWTRIX / Svitrix display from the dropdown. You can select
+        several displays and the app will be sent to all of them.
       selector:
-        text:
-      default: ""
+        device:
+          filter:
+            - integration: mqtt
+              manufacturer: Blueforcer
+          multiple: true
+      default: []
     app_name:
       name: App name
+      description: Internal name of the app on the display (lowercase, no spaces).
       selector:
         text:
       default: "weather"
@@ -190,6 +199,20 @@ blueprint:
           selector:
             text:
           default: "cloudy"
+    advanced_section:
+      name: Advanced
+      icon: mdi:cog
+      collapsed: true
+      input:
+        topic_prefix:
+          name: Manual MQTT topic prefix
+          description: >-
+            Only fill this in if your display does not appear in the
+            selector above (it is not auto-discovered by Home Assistant).
+            You can find it in the display web UI, e.g. "svitrix_613070".
+          selector:
+            text:
+          default: ""
 
 mode: restart
 
@@ -202,7 +225,20 @@ triggers:
     event: start
 
 variables:
-  topic: !input topic_prefix
+  display_devices: !input display_devices
+  topic_prefix: !input topic_prefix
+  topics: >-
+    {% set ns = namespace(list=[]) %}
+    {% for d in display_devices %}
+      {% set ent = device_entities(d) | select('search', 'device_topic') | list %}
+      {% if ent | count > 0 and states(ent[0]) not in ['unknown', 'unavailable', ''] %}
+        {% set ns.list = ns.list + [states(ent[0])] %}
+      {% endif %}
+    {% endfor %}
+    {% if topic_prefix | trim != '' %}
+      {% set ns.list = ns.list + [topic_prefix | trim] %}
+    {% endif %}
+    {{ ns.list | unique | list }}
   app_name: !input app_name
   weather_entity: !input weather_entity
   temperature_sensor: !input temperature_sensor
@@ -277,26 +313,29 @@ variables:
     {% endif %}
 
 actions:
-  - choose:
-      - conditions: "{{ condition not in ['unknown', 'unavailable'] }}"
-        sequence:
-          - action: mqtt.publish
-            data:
-              topic: "{{ topic }}/custom/{{ app_name | slugify }}"
-              payload: >-
-                {% set p = {
-                  "text": text,
-                  "icon": icon,
-                  "textCase": text_case | int,
-                  "noScroll": no_scroll | bool,
-                  "center": center | bool,
-                  "color": text_color | map('int') | list,
-                  "save": save_to_flash | bool,
-                  "lifetime": lifetime | int
-                } %}
-                {{ p | tojson }}
-    default:
-      - action: mqtt.publish
-        data:
-          topic: "{{ topic }}/custom/{{ app_name | slugify }}"
-          payload: ""
+  - repeat:
+      for_each: "{{ topics }}"
+      sequence:
+        - choose:
+            - conditions: "{{ condition not in ['unknown', 'unavailable'] }}"
+              sequence:
+                - action: mqtt.publish
+                  data:
+                    topic: "{{ repeat.item }}/custom/{{ app_name | slugify }}"
+                    payload: >-
+                      {% set p = {
+                        "text": text,
+                        "icon": icon,
+                        "textCase": text_case | int,
+                        "noScroll": no_scroll | bool,
+                        "center": center | bool,
+                        "color": text_color | map('int') | list,
+                        "save": save_to_flash | bool,
+                        "lifetime": lifetime | int
+                      } %}
+                      {{ p | tojson }}
+          default:
+            - action: mqtt.publish
+              data:
+                topic: "{{ repeat.item }}/custom/{{ app_name | slugify }}"
+                payload: ""

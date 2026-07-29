@@ -8,9 +8,10 @@ escritos desde cero a partir de la
 [documentación pública de la API de AWTRIX 3](https://blueforcer.github.io/awtrix3/#/api).
 
 Hablan con la pantalla directamente por **MQTT**, así que funcionan con AWTRIX,
-Svitrix y cualquier firmware que implemente la misma API — sin depender del
-registro de dispositivos ni de filtros por fabricante. Solo necesitas el
-prefijo de topic MQTT de tu pantalla (p. ej. `svitrix_613070`).
+Svitrix y cualquier firmware que implemente la misma API. Solo tienes que
+**elegir tu pantalla en un desplegable** al crear la automatización — el topic
+MQTT se detecta automáticamente. (Sigue existiendo un campo de topic manual
+para pantallas que no se autodescubran.)
 
 ## Blueprints
 
@@ -74,13 +75,18 @@ indicador.
    → Crear automatización → blueprint**, y elige uno de los blueprints
    "Matrix Display".
 
-## Encontrar tu prefijo de topic
+## Elegir tu pantalla
 
-El prefijo de topic es el topic MQTT base de la pantalla. Puedes encontrarlo:
+Todos los blueprints empiezan con un desplegable **Pantalla(s)** que lista tus
+dispositivos AWTRIX / Svitrix (cualquier dispositivo MQTT del fabricante
+"Blueforcer", que cubre ambos firmwares). Selecciona una o varias pantallas y
+listo — el blueprint lee el topic MQTT de la propia entidad
+`sensor.*_device_topic` de la pantalla.
 
-- En la web de la pantalla (configuración MQTT).
-- En Home Assistant: el dispositivo MQTT de la pantalla expone una entidad
-  `sensor.*_device_topic` cuyo estado es el prefijo (p. ej. `svitrix_613070`).
+Si tu pantalla **no** aparece en el desplegable (por ejemplo, si Home
+Assistant no la ha autodescubierto), despliega la sección **Avanzado** y
+escribe su prefijo de topic MQTT a mano (p. ej. `svitrix_613070`). Lo
+encontrarás en la web de la pantalla (configuración MQTT).
 
 ## Iconos personalizados
 

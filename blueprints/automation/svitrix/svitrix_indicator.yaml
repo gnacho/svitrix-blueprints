@@ -9,19 +9,27 @@ blueprint:
     right). Typical uses: door unlocked, low battery, alarm armed, Zigbee
     coordinator down...
 
-    Written from scratch against the public AWTRIX 3 API documentation.
+    Setup is one click: pick your display from the dropdown and the MQTT
+    topic is detected automatically. Written from scratch against the
+    public AWTRIX 3 API documentation.
   domain: automation
   author: gnacho
   source_url: https://github.com/gnacho/svitrix-blueprints
   homeassistant:
     min_version: 2025.2.0
   input:
-    topic_prefix:
-      name: MQTT topic prefix
-      description: Base MQTT topic of the display, e.g. "svitrix_613070".
+    display_devices:
+      name: Display(s)
+      description: >-
+        Pick your AWTRIX / Svitrix display from the dropdown. You can select
+        several displays and the indicator will be set on all of them.
       selector:
-        text:
-      default: ""
+        device:
+          filter:
+            - integration: mqtt
+              manufacturer: Blueforcer
+          multiple: true
+      default: []
     indicator:
       name: Indicator position
       description: Which corner indicator to control.
@@ -73,6 +81,20 @@ blueprint:
           step: 100
           mode: slider
       default: 0
+    advanced_section:
+      name: Advanced
+      icon: mdi:cog
+      collapsed: true
+      input:
+        topic_prefix:
+          name: Manual MQTT topic prefix
+          description: >-
+            Only fill this in if your display does not appear in the
+            selector above (it is not auto-discovered by Home Assistant).
+            You can find it in the display web UI, e.g. "svitrix_613070".
+          selector:
+            text:
+          default: ""
 
 mode: restart
 
@@ -83,7 +105,20 @@ triggers:
     event: start
 
 variables:
-  topic: !input topic_prefix
+  display_devices: !input display_devices
+  topic_prefix: !input topic_prefix
+  topics: >-
+    {% set ns = namespace(list=[]) %}
+    {% for d in display_devices %}
+      {% set ent = device_entities(d) | select('search', 'device_topic') | list %}
+      {% if ent | count > 0 and states(ent[0]) not in ['unknown', 'unavailable', ''] %}
+        {% set ns.list = ns.list + [states(ent[0])] %}
+      {% endif %}
+    {% endfor %}
+    {% if topic_prefix | trim != '' %}
+      {% set ns.list = ns.list + [topic_prefix | trim] %}
+    {% endif %}
+    {{ ns.list | unique | list }}
   indicator: !input indicator
   entity: !input entity
   active_states: !input active_states
@@ -94,22 +129,25 @@ variables:
     {{ states(entity) | trim in (active_states.split(',') | map('trim') | list) }}
 
 actions:
-  - choose:
-      - conditions: "{{ is_active }}"
-        sequence:
-          - action: mqtt.publish
-            data:
-              topic: "{{ topic }}/indicator{{ indicator }}"
-              payload: >-
-                {% set p = {"color": indicator_color | map('int') | list} %}
-                {% if blink_ms | int > 0 %}
-                  {% set p = dict(p, blink=blink_ms | int) %}
-                {% elif fade_ms | int > 0 %}
-                  {% set p = dict(p, fade=fade_ms | int) %}
-                {% endif %}
-                {{ p | tojson }}
-    default:
-      - action: mqtt.publish
-        data:
-          topic: "{{ topic }}/indicator{{ indicator }}"
-          payload: ""
+  - repeat:
+      for_each: "{{ topics }}"
+      sequence:
+        - choose:
+            - conditions: "{{ is_active }}"
+              sequence:
+                - action: mqtt.publish
+                  data:
+                    topic: "{{ repeat.item }}/indicator{{ indicator }}"
+                    payload: >-
+                      {% set p = {"color": indicator_color | map('int') | list} %}
+                      {% if blink_ms | int > 0 %}
+                        {% set p = dict(p, blink=blink_ms | int) %}
+                      {% elif fade_ms | int > 0 %}
+                        {% set p = dict(p, fade=fade_ms | int) %}
+                      {% endif %}
+                      {{ p | tojson }}
+          default:
+            - action: mqtt.publish
+              data:
+                topic: "{{ repeat.item }}/indicator{{ indicator }}"
+                payload: ""

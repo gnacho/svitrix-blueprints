@@ -7,9 +7,10 @@ matrix displays** (e.g. Ulanzi TC001), written from scratch against the public
 [AWTRIX 3 API documentation](https://blueforcer.github.io/awtrix3/#/api).
 
 They talk to the display directly over **MQTT**, so they work with AWTRIX,
-Svitrix and any other firmware implementing the same API — no device registry
-or manufacturer filter required. You only need the MQTT topic prefix of your
-display (e.g. `svitrix_613070`).
+Svitrix and any other firmware implementing the same API. Just **pick your
+display from a dropdown** when creating the automation — the MQTT topic is
+detected automatically. (A manual topic input is still available for displays
+that are not auto-discovered.)
 
 ## Blueprints
 
@@ -67,13 +68,17 @@ Use one of the three corner indicators as a status light driven by any entity
 3. Create a new automation from **Settings → Automations & Scenes → Create
    automation → blueprint**, pick one of the "Matrix Display" blueprints.
 
-## Finding your topic prefix
+## Selecting your display
 
-The topic prefix is the base MQTT topic of the display. You can find it:
+Every blueprint starts with a **Display(s)** dropdown listing your AWTRIX /
+Svitrix devices (any MQTT device from manufacturer "Blueforcer", which covers
+both firmwares). Select one or more displays and you are done — the blueprint
+reads the MQTT topic from the display's own `sensor.*_device_topic` entity.
 
-- In the display web UI (MQTT settings).
-- In Home Assistant: the display's MQTT device exposes a `sensor.*_device_topic`
-  entity whose state is the prefix (e.g. `svitrix_613070`).
+If your display does **not** show up in the dropdown (for example it is not
+auto-discovered by Home Assistant), expand the **Advanced** section and type
+its MQTT topic prefix manually (e.g. `svitrix_613070`). You can find it in
+the display web UI (MQTT settings).
 
 ## Custom icons
 
