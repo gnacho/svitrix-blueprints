@@ -92,6 +92,32 @@ curl -F "data=@sunny.gif" http://<display-ip>/edit?filename=/ICONS/sunny.gif
 Then use `sunny` as the icon name in the blueprint. You can also use numeric
 LaMetric gallery IDs directly (the display downloads them on first use).
 
+## Icon validation (optional)
+
+The blueprints with an icon input (Notification, Entity App, Weather App) can
+warn you with a persistent notification if a **numeric LaMetric icon ID** does
+not exist (the gallery returns HTTP 404). Blueprints cannot perform HTTP
+requests by themselves, so this needs a small one-time `shell_command` in your
+`configuration.yaml`:
+
+```yaml
+shell_command:
+  check_lametric_icon: "curl -s -o /dev/null -w '%{http_code}' https://developer.lametric.com/content/apps/icon_thumbs/{{ icon_id }}"
+```
+
+Then reload shell commands (**Developer Tools → YAML → Shell commands**) or
+restart Home Assistant once. You can turn the check off per automation with
+the **Validate icon** toggle in the *Advanced* section.
+
+Notes:
+
+- If the `shell_command` is missing, validation is silently skipped and
+  everything else works as usual.
+- To avoid hammering the gallery, Entity App and Weather App only validate on
+  state/weather changes, not on their periodic refresh.
+- Named icons (your own files in `/ICONS`) are not validated — only numeric
+  LaMetric IDs.
+
 ## Notes
 
 - **`save` option**: persisting apps in flash (`save: true`) wears the display

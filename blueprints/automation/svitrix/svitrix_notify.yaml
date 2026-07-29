@@ -253,6 +253,15 @@ blueprint:
       icon: mdi:cog
       collapsed: true
       input:
+        validate_icon:
+          name: Validate icon
+          description: >-
+            Warn with a persistent notification if a numeric icon ID does not
+            exist in the LaMetric gallery. Requires the one-time shell_command
+            described in the README; silently skipped if not configured.
+          selector:
+            boolean:
+          default: true
         topic_prefix:
           name: Manual MQTT topic prefix
           description: >-
@@ -284,6 +293,7 @@ variables:
     {% endif %}
     {{ ns.list | unique | list }}
   base_text: !input notification_text
+  validate_icon: !input validate_icon
   append_state: !input append_trigger_state
   icon: !input icon
   text_case: !input text_case
@@ -349,6 +359,28 @@ variables:
     {{ p | tojson }}
 
 actions:
+  - if:
+      - condition: template
+        value_template: "{{ validate_icon | bool and icon | regex_match('^\\d+$') }}"
+    then:
+      - action: shell_command.check_lametric_icon
+        data:
+          icon_id: "{{ icon }}"
+        response_variable: icon_check
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ icon_check is defined and icon_check.stdout | trim == '404' }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: "Matrix Display: icon {{ icon }} not found"
+              message: >-
+                The icon "{{ icon }}" does not exist in the LaMetric gallery
+                (HTTP 404). The notification was sent anyway, but no icon
+                will be shown. Pick another ID or upload the icon file to the
+                display /ICONS folder manually.
+              notification_id: "svitrix_icon_{{ icon }}"
   - repeat:
       for_each: "{{ topics }}"
       sequence:

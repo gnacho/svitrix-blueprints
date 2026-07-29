@@ -102,6 +102,33 @@ Después usa `sunny` como nombre de icono en el blueprint. También puedes usar
 IDs numéricos de la galería LaMetric directamente (la pantalla los descarga la
 primera vez).
 
+## Validación de iconos (opcional)
+
+Los blueprints con campo de icono (Notificación, App de entidad, App del
+tiempo) pueden avisarte con una notificación persistente si un **ID numérico
+de LaMetric no existe** (la galería devuelve HTTP 404). Los blueprints no
+pueden hacer llamadas HTTP por sí mismos, así que hace falta este pequeño
+`shell_command` una sola vez en tu `configuration.yaml`:
+
+```yaml
+shell_command:
+  check_lametric_icon: "curl -s -o /dev/null -w '%{http_code}' https://developer.lametric.com/content/apps/icon_thumbs/{{ icon_id }}"
+```
+
+Después recarga los shell commands (**Herramientas de desarrollo → YAML →
+Shell commands**) o reinicia Home Assistant una vez. Puedes desactivar la
+comprobación en cada automatización con el interruptor **Validate icon** de la
+sección *Advanced*.
+
+Notas:
+
+- Si el `shell_command` no existe, la validación se omite en silencio y todo
+  lo demás funciona con normalidad.
+- Para no machacar la galería, App de entidad y App del tiempo solo validan
+  ante cambios de estado/tiempo, no en su refresco periódico.
+- Los iconos por nombre (tus propios ficheros en `/ICONS`) no se validan —
+  solo los IDs numéricos de LaMetric.
+
 ## Notas
 
 - **Opción `save`**: persistir apps en flash (`save: true`) desgasta la flash

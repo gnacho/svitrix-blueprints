@@ -204,6 +204,17 @@ blueprint:
       icon: mdi:cog
       collapsed: true
       input:
+        validate_icon:
+          name: Validate icon
+          description: >-
+            Warn with a persistent notification if the resolved numeric icon
+            ID does not exist in the LaMetric gallery (checked on weather
+            changes, not on the periodic refresh). Requires the one-time
+            shell_command described in the README; silently skipped if not
+            configured.
+          selector:
+            boolean:
+          default: true
         topic_prefix:
           name: Manual MQTT topic prefix
           description: >-
@@ -221,6 +232,7 @@ triggers:
     entity_id: !input weather_entity
   - trigger: time_pattern
     minutes: !input update_minutes
+    id: "periodic"
   - trigger: homeassistant
     event: start
 
@@ -240,6 +252,7 @@ variables:
     {% endif %}
     {{ ns.list | unique | list }}
   app_name: !input app_name
+  validate_icon: !input validate_icon
   weather_entity: !input weather_entity
   temperature_sensor: !input temperature_sensor
   temperature_decimals: !input temperature_decimals
@@ -313,6 +326,31 @@ variables:
     {% endif %}
 
 actions:
+  - if:
+      - condition: template
+        value_template: >-
+          {{ validate_icon | bool and icon | regex_match('^\d+$')
+             and (trigger is not defined or trigger.id | default('') != 'periodic') }}
+    then:
+      - action: shell_command.check_lametric_icon
+        data:
+          icon_id: "{{ icon }}"
+        response_variable: icon_check
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ icon_check is defined and icon_check.stdout | trim == '404' }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: "Matrix Display: icon {{ icon }} not found"
+              message: >-
+                The icon "{{ icon }}" for the current weather condition does
+                not exist in the LaMetric gallery (HTTP 404). The app was
+                published anyway, but no icon will be shown. Pick another ID
+                for that condition or upload the icon file to the display
+                /ICONS folder manually.
+              notification_id: "svitrix_icon_{{ icon }}"
   - repeat:
       for_each: "{{ topics }}"
       sequence:
