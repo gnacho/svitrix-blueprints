@@ -1,0 +1,39 @@
+# What has to hold before anything is merged.
+#
+# These blueprints are imported by URL, so a broken one is first read by
+# somebody else's Home Assistant. The point of this check is to find it here.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  blueprints:
+    name: Validate blueprints
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      # No cache: pip here. It wants a requirements file to key on, and the
+      # only dependency is the YAML parser.
+      - run: pip install pyyaml
+
+      # Parses every blueprint with the Home Assistant tags understood, checks
+      # the keys Home Assistant requires, and resolves every !input against
+      # blueprint.input. That last one is the check worth running: a typo in an
+      # input name is valid YAML and fails at import time.
+      - run: python3 tools/check_blueprints.py
